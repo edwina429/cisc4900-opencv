@@ -1,7 +1,9 @@
 import numpy as np
 import cv2 as cv
- 
+
+
 cap = cv.VideoCapture(0)
+hand = mp.tasks.vision.HandLandmarker
 
 if not cap.isOpened():
     print("Cannot open camera")
@@ -9,6 +11,7 @@ if not cap.isOpened():
 
 while True:
     # Capture frame-by-frame
+
     ret, frame = cap.read()
  
     # if frame is read correctly ret is True
