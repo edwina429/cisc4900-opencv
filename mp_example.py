@@ -15,10 +15,35 @@ vision_running_mode = vision.RunningMode
 
 o = mp.tasks.vision.ObjectDetector
 
+hand_marker_dict = {
+    0: "wrist",
+    1: "thumb_cmc",
+    2: "thumb_mcp",
+    3: "thumb_ip",
+    4: "thumb_tip",
+    5: "index_finger_mcp",
+    6: "index_finger_pip",
+    7: "index_finger_dip",
+    8: "index_finger_tip",
+    9: "middle_finger_mcp",
+    10: "middle_finger_pip",
+    11: "middle_finger_dip",
+    12: "middle_finger_tip",
+    13: "ring_finger_mcp",
+    14: "ring_finger_pip",
+    15: "ring_finger_dip",
+    16: "ring_finger_tip",
+    17: "pinky_mcp",
+    18: "pinky_pip",
+    19: "pinky_dip",
+    20: "pinky_tip",
+}
+
 
 opts = hand_landmarker_opts(
     base_options = base_opt(model_asset_path = "/Users/zus/Documents/school/cisc4900/resources/hand_landmarker.task"),
-    running_mode=vision_running_mode.VIDEO
+    running_mode=vision_running_mode.VIDEO,
+    num_hands=2
 )
 
 hand_landmarker = vision.HandLandmarker.create_from_options(opts)
@@ -26,6 +51,7 @@ hand_landmarker = vision.HandLandmarker.create_from_options(opts)
 video_cap = cv.VideoCapture(0)
 video_fps = video_cap.get(cv.CAP_PROP_FPS)
 
+NUM_POINTS = 21
 
 if not video_cap.isOpened():
     print("Cannot open camera")
@@ -37,31 +63,28 @@ while True:
 
     ret, frame  = video_cap.read()
 
+    height, width, _ = frame.shape
+
     if not ret:
         print("cant get video")
         break
 
     grey = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
 
-    # print(video_cap.get(cv.CAP_PROP_FPS))
-
     mp_image = mp.Image(mp.ImageFormat.SRGB, data=grey)
 
     hand_landmarker_res = hand_landmarker.detect_for_video(mp_image, time)
 
-
     if hand_landmarker_res:
-        # hand_landmarker_res_len = len(hand_landmarker_res.hand_landmarks[0])
-        # print('our len is ', hand_landmarker_res_len)
-        # print(hand_landmarker_res)
         if hand_landmarker_res.hand_landmarks:
-            for i in range(21):
+            for i in range(NUM_POINTS):
                 p_x = hand_landmarker_res.hand_landmarks[0][i].x
                 p_y = hand_landmarker_res.hand_landmarks[0][i].y
                 print(p_y, p_x)
-                cv.putText(grey, (str(p_x) + str(p_y)), (int(p_x * 100) ,int(p_y * 10)), 0, 5, (0,255,0) ,5)
-
-
+                txt = f'p{i} : {p_x} , {p_y} '
+                # cv.circle(grey, (int(p_x), int(p_y)), 5, (255, 255, 0), 1)
+                cv.putText(grey, txt, (int(p_x * width) , int(p_y * height)), 0, .4, (0,255,0) ,1)
+                cv.putText(grey, hand_marker_dict[i], (int(p_x * width) , int(p_y * height) - 20), 0, .4, (255,255, 255) ,1)
 
 
 
@@ -69,17 +92,12 @@ while True:
 
     time += 33
 
-    # time = int(0 * 1000 / video_fps)
-
-    # draw_points = draw_landmarks_in 
 
     if cv.waitKey(1) == ord('q'):
         break
 
-print(hand_landmarker_res.hand_landmarks[0])
+print(hand_landmarker_res.hand_landmarks)
 
-
-print(f'len is { hand_landmarker_res_len}')
 
 print(video_fps)
 
