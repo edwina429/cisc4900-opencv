@@ -5,15 +5,10 @@ from mediapipe.tasks.python import vision
 import cv2 as cv
 
 base_opt = mp.tasks.BaseOptions
-
 hand_landmarker = vision.HandLandmarker
-
 hand_landmarker_opts = vision.HandLandmarkerOptions
-
 vision_running_mode = vision.RunningMode
 
-
-o = mp.tasks.vision.ObjectDetector
 
 hand_marker_dict = {
     0: "wrist",
@@ -39,7 +34,6 @@ hand_marker_dict = {
     20: "pinky_tip",
 }
 
-
 opts = hand_landmarker_opts(
     base_options = base_opt(model_asset_path = "/Users/zus/Documents/school/cisc4900/resources/hand_landmarker.task"),
     running_mode=vision_running_mode.VIDEO,
@@ -53,11 +47,50 @@ video_fps = video_cap.get(cv.CAP_PROP_FPS)
 
 NUM_POINTS = 21
 
+
+hand_squeeze_overlay = cv.imread("resources/stretch_outlines/hand_squeeze.png")
+
 if not video_cap.isOpened():
     print("Cannot open camera")
     exit()
 
 time = 0 
+
+white_scalar = (255,255,255)
+blue_scalar = (50, 164, 217)
+stroke_thickness = 2
+
+
+def debug():
+    print(hand_landmarker_res.hand_landmarks)
+
+
+def draw_line_connections():
+    for i in range(NUM_POINTS - 1):
+        p_x_0 = int(hand_landmarker_res.hand_landmarks[0][i].x * width)
+        p_y_0 = int(hand_landmarker_res.hand_landmarks[0][i].y * height)
+        p_x_1 = int(hand_landmarker_res.hand_landmarks[0][i + 1].x * width)
+        p_y_1 = int(hand_landmarker_res.hand_landmarks[0][i + 1].y  * height)
+        cv.line(
+            grey,
+            (p_x_0, p_y_0), (p_x_1, p_y_1),
+            blue_scalar,
+            stroke_thickness
+        )
+
+def draw_points():
+    for i in range(NUM_POINTS):
+        p_x = int(hand_landmarker_res.hand_landmarks[0][i].x * width)
+        p_y = int(hand_landmarker_res.hand_landmarks[0][i].y * height)
+        print(p_y, p_x)
+
+        txt = f' {p_x:.2f}  ,  {p_y:.2f}  '
+        # txt = f'p{i} : {p_x} , {p_y} '
+
+        cv.circle(grey, (p_x, p_y), 1, white_scalar, stroke_thickness)
+        # cv.putText(grey, txt, (int(p_x * width) , int(p_y * height)), 0, .4, (0,255,0) ,1)
+        # cv.putText(grey, hand_marker_dict[i], (int(p_x * width) , int(p_y * height) - 20), 0, .4, (255,255, 255) ,1)
+
 
 while True:
 
@@ -77,27 +110,27 @@ while True:
 
     if hand_landmarker_res:
         if hand_landmarker_res.hand_landmarks:
-            for i in range(NUM_POINTS):
-                p_x = hand_landmarker_res.hand_landmarks[0][i].x
-                p_y = hand_landmarker_res.hand_landmarks[0][i].y
-                print(p_y, p_x)
-                txt = f'p{i} : {p_x} , {p_y} '
-                # cv.circle(grey, (int(p_x), int(p_y)), 5, (255, 255, 0), 1)
-                cv.putText(grey, txt, (int(p_x * width) , int(p_y * height)), 0, .4, (0,255,0) ,1)
-                cv.putText(grey, hand_marker_dict[i], (int(p_x * width) , int(p_y * height) - 20), 0, .4, (255,255, 255) ,1)
+            if len(hand_landmarker_res.hand_landmarks[0]) == NUM_POINTS:
+                draw_line_connections()
+            # debug()
+            # break
+            draw_points()
 
-
+    if time < 1000:
+        grey = hand_squeeze_overlay
 
     cv.imshow('frame', grey)
 
     time += 33
+    print(time)
 
 
     if cv.waitKey(1) == ord('q'):
         break
 
-print(hand_landmarker_res.hand_landmarks)
 
+# print(hand_landmarker_res.hand_landmarks)
+# print(hand_landmarker_res)
 
 print(video_fps)
 
