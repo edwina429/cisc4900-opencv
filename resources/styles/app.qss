@@ -1,0 +1,52 @@
+QWidget#centralWidget,
+QWidget#videoLayer,
+QLabel#cameraView,
+QVideoWidget {
+    background-color: #000000;
+    color: #ffffff;
+}
+
+QPushButton {
+    background-color: #202020;
+    border: 1px solid #666666;
+    border-radius: 0;
+    color: #ffffff;
+    font-size: 13px;
+    padding: 8px 12px;
+}
+
+QPushButton#helpButton {
+    border-radius: 18px;
+    font-size: 17px;
+    font-weight: bold;
+    padding: 0;
+}
+
+QPushButton:hover {
+    background-color: #353535;
+}
+
+QPushButton:pressed {
+    background-color: #111111;
+}
+
+QPushButton:disabled {
+    color: #777777;
+}
+
+QPushButton:focus,
+QSlider:focus {
+    outline: none;
+}
+
+QSlider::groove:horizontal {
+    background-color: #555555;
+    height: 4px;
+}
+
+QSlider::handle:horizontal {
+    background-color: #ffffff;
+    border: 1px solid #aaaaaa;
+    width: 12px;
+    margin: -6px 0;
+}
