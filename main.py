@@ -1,7 +1,6 @@
 import json
 import sys
 from pathlib import Path
-
 import cv2
 import mediapipe as mp
 from PySide6.QtCore import QTimer, Qt, QUrl

@@ -75,6 +75,9 @@ from Git so personal totals are not committed.
 ├── stretches/
 │   ├── finger_fan.py
 │   └── prayer_stretch.py
+├── tests/
+│   ├── test_app_counts.py
+│   └── test_stretches.py
 ├── resources/
 │   ├── models/hand_landmarker.task
 │   ├── styles/app.qss
@@ -88,13 +91,44 @@ from Git so personal totals are not committed.
 `deprecated/` contains older prototypes, notes, and assets kept for local
 reference. It is not part of the maintained application and is ignored by Git.
 
-## Validation
+## Testing
 
-To check Python syntax:
+Run the automated test suite from the project root:
 
 ```bash
-python -m py_compile main.py stretches/*.py
+python -m unittest discover -s tests -v
 ```
+
+The unit tests use synthetic hand landmarks and image frames, so they do not
+need a physical camera. They check Finger Fan pose detection, its adjustable
+spread threshold, hold/reset behavior, and Prayer Stretch stage progression and
+completion.
+
+The integration test runs the app's camera-frame update path with a mocked
+camera and hand detector. It verifies that a completed stretch increments the
+displayed total once and persists the total to JSON.
+
+Also check Python syntax with:
+
+```bash
+python -m py_compile main.py stretches/*.py tests/*.py
+```
+
+### Manual system and user-acceptance checks
+
+These checks require a real camera and should be performed before release; they
+are not covered by the automated suite:
+
+1. Launch the app, allow camera access, and confirm the preview and hand
+   landmarks appear.
+2. Try both stretches, including cancelling and switching between them.
+3. Adjust the Finger Fan spread slider and confirm the completion threshold
+   changes.
+4. Complete each exercise, verify the displayed totals increase, restart the
+   app, and verify totals persist.
+5. Play each example video and return to the camera.
+6. Ask users with different hand sizes and mobility needs to try the controls
+   and confirm the markers and threshold adjustment are usable.
 
 ## Troubleshooting
 
