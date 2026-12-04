@@ -1,5 +1,6 @@
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 
@@ -7,19 +8,12 @@ from stretches.finger_fan import FingerFanStretch
 from stretches.prayer_stretch import PrayerStretch
 
 
-def make_open_fanned_hand():
+def make_spread_hand():
     points = [SimpleNamespace(x=0.5, y=0.5, z=0.0) for _ in range(21)]
-    knuckle_x = {5: 0.40, 9: 0.46, 13: 0.52, 17: 0.58}
-    fingertip_x = {5: 0.35, 9: 0.45, 13: 0.55, 17: 0.65}
-    joint_y = (0.65, 0.55, 0.45, 0.35)
-    progress = (0.0, 1 / 3, 2 / 3, 1.0)
-
-    for mcp, pip, dip, tip in FingerFanStretch.FINGER_JOINTS:
-        for index, y, amount in zip((mcp, pip, dip, tip), joint_y, progress):
-            x = knuckle_x[mcp] + (
-                fingertip_x[mcp] - knuckle_x[mcp]
-            ) * amount
-            points[index] = SimpleNamespace(x=x, y=y, z=0.0)
+    points[5] = SimpleNamespace(x=0.40, y=0.65, z=0.0)
+    points[17] = SimpleNamespace(x=0.58, y=0.65, z=0.0)
+    points[8] = SimpleNamespace(x=0.35, y=0.35, z=0.0)
+    points[20] = SimpleNamespace(x=0.65, y=0.35, z=0.0)
     return points
 
 
@@ -28,32 +22,44 @@ def make_prayer_hand():
     points[0] = SimpleNamespace(x=0.5, y=0.8, z=0.0)
     for index, x in zip((5, 9, 13, 17), (0.35, 0.45, 0.55, 0.65)):
         points[index] = SimpleNamespace(x=x, y=0.45, z=0.0)
-    points[4] = SimpleNamespace(x=0.5, y=0.59, z=0.0)
+    points[4] = SimpleNamespace(x=0.53, y=0.59, z=0.0)
     return points
 
 
 class FingerFanStretchTests(unittest.TestCase):
     def setUp(self):
         self.stretch = FingerFanStretch()
-        self.hand = make_open_fanned_hand()
+        self.hand = make_spread_hand()
         self.frame = np.zeros((240, 320, 3), dtype=np.uint8)
 
-    def test_detects_straight_fingers_and_fan_threshold(self):
-        self.assertEqual(self.stretch.detect_finger_extension(self.hand)[0], "open")
+    def test_detects_gap_and_respects_spread_threshold(self):
         self.assertTrue(self.stretch.is_fingers_fanned(self.hand))
 
         self.stretch.minimum_spread_ratio = 1.75
         self.assertFalse(self.stretch.is_fingers_fanned(self.hand))
 
-    def test_rejects_bent_finger(self):
-        self.hand[6] = SimpleNamespace(x=0.40, y=0.55, z=0.0)
-        self.hand[7] = SimpleNamespace(x=0.45, y=0.55, z=0.0)
-        self.hand[8] = SimpleNamespace(x=0.45, y=0.45, z=0.0)
+    def test_counts_gap_without_checking_other_finger_poses(self):
+        self.stretch.start()
+        for _ in range(self.stretch.HOLD_FRAMES):
+            button_text = self.stretch.process_frame(
+                self.frame.copy(),
+                self.hand,
+            )
 
-        pose, finger_poses = self.stretch.detect_finger_extension(self.hand)
+        self.assertFalse(self.stretch.active)
+        self.assertEqual(button_text, "Start again")
 
-        self.assertEqual(pose, "bent")
-        self.assertEqual(finger_poses[0], "bent")
+    def test_small_gap_resets_hold(self):
+        self.stretch.start()
+        for _ in range(4):
+            self.stretch.process_frame(self.frame.copy(), self.hand)
+        self.assertEqual(self.stretch.hold_frames, 4)
+
+        self.hand[8] = SimpleNamespace(x=0.48, y=0.35, z=0.0)
+        self.hand[20] = SimpleNamespace(x=0.50, y=0.35, z=0.0)
+        self.stretch.process_frame(self.frame.copy(), self.hand)
+
+        self.assertEqual(self.stretch.hold_frames, 0)
 
     def test_lost_hand_resets_hold_without_cancelling(self):
         self.stretch.start()
@@ -88,6 +94,15 @@ class PrayerStretchTests(unittest.TestCase):
         self.hand = make_prayer_hand()
         self.frame = np.zeros((240, 320, 3), dtype=np.uint8)
         self.stretch.start()
+
+    def test_target_center_is_biased_toward_pinky(self):
+        with patch("stretches.prayer_stretch.cv2.circle") as draw_circle:
+            self.stretch.process_frame(self.frame.copy(), self.hand)
+
+        circle_centers = [call.args[1] for call in draw_circle.call_args_list]
+        expected_center = (int(0.53 * 320), int(0.59 * 240))
+        self.assertEqual(circle_centers[:2], [expected_center] * 2)
+        self.assertEqual(len(circle_centers), 3)
 
     def test_advances_each_stage_after_hold_and_completes(self):
         for _ in range(self.stretch.STAGE_HOLD_FRAMES):

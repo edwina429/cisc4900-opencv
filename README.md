@@ -6,8 +6,9 @@ hand exercises: Thumb Flex and Finger Fan Stretch.
 ## Features
 
 - Tracks hand landmarks with MediaPipe.
-- Shows visual markers for each exercise.
-- Lets users adjust the Finger Fan spread threshold.
+- Shows two progressive, concentric targets for Thumb Flex.
+- Counts reaching each Thumb Flex circle separately.
+- Lets users adjust the minimum index-to-pinky gap for Finger Fan Stretch.
 - Plays example video in the application window.
 - Saves completed stretch totals between launches.
 
@@ -54,18 +55,22 @@ Allow camera access if the operating system asks for permission.
 
 ## Using the app
 
+- Read the welcome screen and select **Continue** to start camera tracking.
 - Choose **Thumb Flex** or **Finger Fan Stretch** to start an exercise.
-- Adjust the Finger Fan spread slider to change how far apart the fingertips
-  must be relative to the knuckles.
+- Adjust the Finger Fan spread slider to change how far apart the index and
+  pinky fingertips must be relative to the knuckle span.
 - Choose the corresponding **Example Video** button to view a demonstration.
 - Use the **Zoom** slider to adjust the camera preview.
 - Select the circular **?** button to open the editable usage information.
 
 ## Saved data
 
-Completion totals are stored in `data/stretch_counts.json`. The app creates or
-updates this file as exercises are completed. It is intentionally excluded
-from Git so personal totals are not committed.
+Circle 1, Circle 2, and Finger Fan totals are stored in
+`data/stretch_counts.json`. Circle 1 increments after holding the outer target;
+Circle 2 increments after holding the inner target. The app creates or updates
+this file as targets are reached. It is intentionally excluded from Git so
+personal totals are not committed. Existing Thumb Flex totals are used to seed
+both circle counts when upgrading from the previous data format.
 
 ## Project layout
 
@@ -81,7 +86,9 @@ from Git so personal totals are not committed.
 ├── resources/
 │   ├── models/hand_landmarker.task
 │   ├── styles/app.qss
-│   └── videos/stretch-example.mp4
+│   └── videos/
+│       ├── stretch-example.mp4
+│       └── stretch-example-1.mp4
 ├── data/
 ├── deprecated/             # Local archive; excluded from Git
 ├── requirements.txt
@@ -100,13 +107,14 @@ python -m unittest discover -s tests -v
 ```
 
 The unit tests use synthetic hand landmarks and image frames, so they do not
-need a physical camera. They check Finger Fan pose detection, its adjustable
-spread threshold, hold/reset behavior, and Prayer Stretch stage progression and
-completion.
+need a physical camera. They check Finger Fan fingertip-gap detection, its
+adjustable spread threshold, hold/reset behavior, and Prayer Stretch stage
+progression and completion.
 
 The integration test runs the app's camera-frame update path with a mocked
-camera and hand detector. It verifies that a completed stretch increments the
-displayed total once and persists the total to JSON.
+camera and hand detector. It verifies that reaching each circle increments its
+displayed total once and persists the totals to JSON, including migration from
+the previous saved-count format.
 
 Also check Python syntax with:
 
@@ -136,6 +144,6 @@ are not covered by the automated suite:
   confirm another application is not using the camera.
 - **Hand tracking does not initialize:** Confirm
   `resources/models/hand_landmarker.task` exists.
-- **Example video does not play:** Confirm
-  `resources/videos/stretch-example.mp4` exists and that the Qt multimedia
-  plugins installed with PySide6 are available.
+- **Example video does not play:** Confirm both example files exist in
+  `resources/videos/` and that the Qt multimedia plugins installed with PySide6
+  are available.

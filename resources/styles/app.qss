@@ -1,9 +1,25 @@
 QWidget#centralWidget,
 QWidget#videoLayer,
 QLabel#cameraView,
+QWidget#introScreen,
 QVideoWidget {
     background-color: #000000;
     color: #ffffff;
+}
+
+QLabel#introTitle {
+    font-size: 30px;
+    font-weight: bold;
+}
+
+QLabel#introDescription {
+    color: #dddddd;
+    font-size: 18px;
+}
+
+QLabel#introNote {
+    color: #aaaaaa;
+    font-size: 13px;
 }
 
 QPushButton {
@@ -11,8 +27,20 @@ QPushButton {
     border: 1px solid #666666;
     border-radius: 0;
     color: #ffffff;
-    font-size: 13px;
+    font-size: 16px;
     padding: 8px 12px;
+}
+
+QPushButton#continueButton {
+    background-color: #286b61;
+    border: 0;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+QPushButton#continueButton:hover {
+    background-color: #348879;
 }
 
 QPushButton#helpButton {
@@ -41,12 +69,13 @@ QSlider:focus {
 
 QSlider::groove:horizontal {
     background-color: #555555;
-    height: 4px;
+    height: 8px;
 }
 
 QSlider::handle:horizontal {
     background-color: #ffffff;
     border: 1px solid #aaaaaa;
-    width: 12px;
-    margin: -6px 0;
+    width: 20px;
+    height: 24px;
+    margin: -8px 0;
 }

@@ -4,9 +4,12 @@ import cv2
 
 
 class PrayerStretch:
-    THUMB_STAGE_RADIUS_RATIOS = (0.38, 0.25, 0.13)
+    THUMB_STAGE_RADIUS_RATIOS = (0.38, 0.25)
+    PALM_CENTER_PINKY_BIAS = 0.10
     REQUIRED_HOLD_FRAMES = 105
-    STAGE_HOLD_FRAMES = REQUIRED_HOLD_FRAMES // 3
+    STAGE_HOLD_FRAMES = (
+        REQUIRED_HOLD_FRAMES // len(THUMB_STAGE_RADIUS_RATIOS)
+    )
 
     def __init__(self):
         self.active = False
@@ -40,10 +43,17 @@ class PrayerStretch:
         knuckle_line_y = sum(hand[index].y for index in palm_indices) / len(
             palm_indices
         )
-        palm_center = (
-            int((hand[0].x * 0.40 + knuckle_line_x * 0.60) * width),
-            int((hand[0].y * 0.40 + knuckle_line_y * 0.60) * height),
+        palm_center_x = (
+            hand[0].x * 0.40
+            + knuckle_line_x * 0.60
+            + (hand[17].x - knuckle_line_x) * self.PALM_CENTER_PINKY_BIAS
         )
+        palm_center_y = (
+            hand[0].y * 0.40
+            + knuckle_line_y * 0.60
+            + (hand[17].y - knuckle_line_y) * self.PALM_CENTER_PINKY_BIAS
+        )
+        palm_center = (int(palm_center_x * width), int(palm_center_y * height))
         thumb_tip = (int(hand[4].x * width), int(hand[4].y * height))
         palm_length = math.hypot(
             (hand[9].x - hand[0].x) * width,

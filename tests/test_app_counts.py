@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -48,8 +48,13 @@ class CameraWindowCountTests(unittest.TestCase):
         self.window.stretch_counts_path = (
             Path(self.temp_dir.name) / "data" / "stretch_counts.json"
         )
-        self.window.stretch_counts = {"prayer": 0, "finger_fan": 0}
-        self.window._update_stretch_counts_label()
+        self.window.stretch_counts_path.parent.mkdir(parents=True)
+        self.window.stretch_counts = {
+            "circle_1": 0,
+            "circle_2": 0,
+            "finger_fan": 0,
+        }
+        self.window._update_stretch_count_labels()
         self.window.detect_hands = lambda _frame: []
         self.window.show_frame = lambda _frame: None
 
@@ -60,23 +65,80 @@ class CameraWindowCountTests(unittest.TestCase):
         self.landmarker_patcher.stop()
         self.application.processEvents()
 
-    def test_frame_completion_updates_and_persists_count_once(self):
-        self.window.prayer_stretch.active = True
+    def test_continue_opens_camera_app(self):
+        self.assertIs(
+            self.window.screen_stack.currentWidget(),
+            self.window.welcome_screen,
+        )
+        self.assertIsNone(self.window.cap)
+        self.assertFalse(self.window.timer.isActive())
 
-        def complete_stretch(_frame, _hand):
+        self.window.continue_button.click()
+
+        self.assertIs(self.window.screen_stack.currentWidget(), self.window.container)
+        self.assertIsNotNone(self.window.cap)
+        self.assertTrue(self.window.timer.isActive())
+        self.window.timer.stop()
+
+    def test_finger_fan_video_button_uses_its_example_video(self):
+        self.window.video_player = Mock()
+
+        self.window.finger_fan_video_button.click()
+
+        video_url = self.window.video_player.setSource.call_args.args[0]
+        expected_path = (
+            Path(__file__).resolve().parent.parent
+            / "resources"
+            / "videos"
+            / "stretch-example-1.mp4"
+        )
+        self.assertEqual(video_url.toLocalFile(), str(expected_path))
+
+    def test_circle_milestones_update_and_persist_count_once(self):
+        self.window.continue_button.click()
+        self.window.timer.stop()
+        self.window.prayer_stretch.active = True
+        process_count = 0
+
+        def progress_stretch(_frame, _hand):
+            nonlocal process_count
+            process_count += 1
+            if process_count == 1:
+                self.window.prayer_stretch.thumb_stage = 1
+                return "Cancel positioning"
             self.window.prayer_stretch.active = False
             return "Start again"
 
-        self.window.prayer_stretch.process_frame = complete_stretch
+        self.window.prayer_stretch.process_frame = progress_stretch
+        self.window.update_frame()
+        self.assertEqual(self.window.stretch_counts["circle_1"], 1)
+        self.assertEqual(self.window.stretch_counts["circle_2"], 0)
+
         self.window.update_frame()
         self.window.update_frame()
 
-        self.assertEqual(self.window.stretch_counts["prayer"], 1)
+        self.assertEqual(self.window.stretch_counts["circle_1"], 1)
+        self.assertEqual(self.window.stretch_counts["circle_2"], 1)
         self.assertEqual(self.window.stretch_counts["finger_fan"], 0)
         self.assertEqual(
             json.loads(
                 self.window.stretch_counts_path.read_text(encoding="utf-8")
             ),
-            {"prayer": 1, "finger_fan": 0},
+            {"circle_1": 1, "circle_2": 1, "finger_fan": 0},
         )
-        self.assertIn("Thumb Flex 1", self.window.stretch_counts_label.text())
+        self.assertIn("Circle 1: 1", self.window.prayer_counts_label.text())
+        self.assertIn("Circle 2: 1", self.window.prayer_counts_label.text())
+        self.assertEqual(self.window.finger_fan_counts_label.text(), "Finger Fan: 0")
+
+    def test_legacy_prayer_count_seeds_both_circle_counts(self):
+        self.window.stretch_counts_path.write_text(
+            json.dumps({"prayer": 7, "finger_fan": 8}),
+            encoding="utf-8",
+        )
+
+        counts = self.window._load_stretch_counts()
+
+        self.assertEqual(
+            counts,
+            {"circle_1": 7, "circle_2": 7, "finger_fan": 8},
+        )
