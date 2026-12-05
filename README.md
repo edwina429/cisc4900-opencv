@@ -6,7 +6,8 @@ hand exercises: Thumb Flex and Finger Fan Stretch.
 ## Features
 
 - Tracks hand landmarks with MediaPipe.
-- Shows two progressive, concentric targets for Thumb Flex.
+- Shows two progressive Thumb Flex targets that shrink by 5% each time their
+  corresponding circle is completed, down to half their starting size.
 - Counts reaching each Thumb Flex circle separately.
 - Lets users adjust the minimum index-to-pinky gap for Finger Fan Stretch.
 - Plays example video in the application window.
@@ -61,7 +62,7 @@ Allow camera access if the operating system asks for permission.
   pinky fingertips must be relative to the knuckle span.
 - Choose the corresponding **Example Video** button to view a demonstration.
 - Use the **Zoom** slider to adjust the camera preview.
-- Select the circular **?** button to open the editable usage information.
+- Select the circular **?** button to view help or reset all saved scores.
 
 ## Saved data
 
@@ -79,7 +80,7 @@ both circle counts when upgrading from the previous data format.
 ├── main.py
 ├── stretches/
 │   ├── finger_fan.py
-│   └── prayer_stretch.py
+│   └── thumb_flex.py
 ├── tests/
 │   ├── test_app_counts.py
 │   └── test_stretches.py
@@ -108,8 +109,8 @@ python -m unittest discover -s tests -v
 
 The unit tests use synthetic hand landmarks and image frames, so they do not
 need a physical camera. They check Finger Fan fingertip-gap detection, its
-adjustable spread threshold, hold/reset behavior, and Prayer Stretch stage
-progression and completion.
+adjustable spread threshold, hold/reset behavior, and Thumb Flex circle sizing,
+stage progression, and completion.
 
 The integration test runs the app's camera-frame update path with a mocked
 camera and hand detector. It verifies that reaching each circle increments its

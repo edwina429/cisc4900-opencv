@@ -5,7 +5,7 @@ from unittest.mock import patch
 import numpy as np
 
 from stretches.finger_fan import FingerFanStretch
-from stretches.prayer_stretch import PrayerStretch
+from stretches.thumb_flex import ThumbFlexStretch
 
 
 def make_spread_hand():
@@ -17,7 +17,7 @@ def make_spread_hand():
     return points
 
 
-def make_prayer_hand():
+def make_thumb_flex_hand():
     points = [SimpleNamespace(x=0.5, y=0.4, z=0.0) for _ in range(21)]
     points[0] = SimpleNamespace(x=0.5, y=0.8, z=0.0)
     for index, x in zip((5, 9, 13, 17), (0.35, 0.45, 0.55, 0.65)):
@@ -88,21 +88,49 @@ class FingerFanStretchTests(unittest.TestCase):
         self.assertEqual(button_text, "Start again")
 
 
-class PrayerStretchTests(unittest.TestCase):
+class ThumbFlexStretchTests(unittest.TestCase):
     def setUp(self):
-        self.stretch = PrayerStretch()
-        self.hand = make_prayer_hand()
+        self.stretch = ThumbFlexStretch()
+        self.hand = make_thumb_flex_hand()
         self.frame = np.zeros((240, 320, 3), dtype=np.uint8)
         self.stretch.start()
 
+    def draw_target_radii(self):
+        with patch("stretches.thumb_flex.cv2.circle") as draw_circle:
+            self.stretch.process_frame(self.frame.copy(), self.hand)
+        return [call.args[2] for call in draw_circle.call_args_list[:2]]
+
     def test_target_center_is_biased_toward_pinky(self):
-        with patch("stretches.prayer_stretch.cv2.circle") as draw_circle:
+        with patch("stretches.thumb_flex.cv2.circle") as draw_circle:
             self.stretch.process_frame(self.frame.copy(), self.hand)
 
         circle_centers = [call.args[1] for call in draw_circle.call_args_list]
         expected_center = (int(0.53 * 320), int(0.59 * 240))
         self.assertEqual(circle_centers[:2], [expected_center] * 2)
         self.assertEqual(len(circle_centers), 3)
+
+    def test_target_size_depends_on_its_completion_count(self):
+        initial_radii = self.draw_target_radii()
+        for _ in range(10):
+            hold_radii = self.draw_target_radii()
+        self.assertEqual(hold_radii, initial_radii)
+
+        self.stretch.set_circle_completion_counts(2, 0)
+        circle_1_radii = self.draw_target_radii()
+        self.assertLess(circle_1_radii[0], initial_radii[0])
+        self.assertEqual(circle_1_radii[1], initial_radii[1])
+
+        self.stretch.set_circle_completion_counts(0, 2)
+        circle_2_radii = self.draw_target_radii()
+        self.assertEqual(circle_2_radii[0], initial_radii[0])
+        self.assertLess(circle_2_radii[1], initial_radii[1])
+
+        self.stretch.set_circle_completion_counts(20, 0)
+        minimum_radii = self.draw_target_radii()
+        self.assertEqual(
+            minimum_radii[0],
+            int(initial_radii[0] * self.stretch.MIN_TARGET_RADIUS_RATIO),
+        )
 
     def test_advances_each_stage_after_hold_and_completes(self):
         for _ in range(self.stretch.STAGE_HOLD_FRAMES):

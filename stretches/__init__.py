@@ -1,4 +1,4 @@
 from .finger_fan import FingerFanStretch
-from .prayer_stretch import PrayerStretch
+from .thumb_flex import ThumbFlexStretch
 
-__all__ = ["FingerFanStretch", "PrayerStretch"]
+__all__ = ["FingerFanStretch", "ThumbFlexStretch"]

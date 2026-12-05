@@ -7,26 +7,14 @@ from PySide6.QtCore import QTimer, Qt, QUrl
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtMultimediaWidgets import QVideoWidget
-from PySide6.QtWidgets import (
-    QApplication,
-    QHBoxLayout,
-    QLabel,
-    QMainWindow,
-    QMessageBox,
-    QPushButton,
-    QSlider,
-    QStackedLayout,
-    QStackedWidget,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import ( QApplication, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QSlider, QStackedLayout, QStackedWidget, QVBoxLayout, QWidget,)
 from mediapipe.tasks.python import vision
 
-from stretches import FingerFanStretch, PrayerStretch
+from stretches import FingerFanStretch, ThumbFlexStretch
 
 
 class CameraWindow(QMainWindow):
-    ACTION_BUTTON_SIZE = (220, 48)
+    ACTION_BUTTON_SIZE = (250, 60)
     HELP_TEXT = "This is an app to practice hand stretches for pain relief. To use the app, " \
     "pick a stretch you'd like to practice and try to complete the stretch to increment your total number of completed stretches. " \
     "If you'd like to see how the stretch is done, play the exmaple video provided." \
@@ -39,20 +27,18 @@ class CameraWindow(QMainWindow):
 
         resources = Path(__file__).resolve().parent / "resources"
         model_path = resources / "models" / "hand_landmarker.task"
-        options = vision.HandLandmarkerOptions(
-            base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path)),
-            running_mode=vision.RunningMode.VIDEO,
-            num_hands=1,
-        )
+        options = vision.HandLandmarkerOptions( base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path)), running_mode=vision.RunningMode.VIDEO, num_hands=1,)
 
         self.hand_landmarker = vision.HandLandmarker.create_from_options(options)
         self.timestamp_ms = 0
-        self.prayer_stretch = PrayerStretch()
+        self.thumb_flex_stretch = ThumbFlexStretch()
         self.finger_fan_stretch = FingerFanStretch()
-        self.stretch_counts_path = (
-            Path(__file__).resolve().parent / "data" / "stretch_counts.json"
-        )
+        self.stretch_counts_path = ( Path(__file__).resolve().parent / "data" / "stretch_counts.json")
         self.stretch_counts = self._load_stretch_counts()
+        self.thumb_flex_stretch.set_circle_completion_counts(
+            self.stretch_counts["circle_1"],
+            self.stretch_counts["circle_2"],
+        )
         self.zoom_factor = 1.25
 
         self.setWindowTitle("")
@@ -89,7 +75,7 @@ class CameraWindow(QMainWindow):
 
         self.continue_button = QPushButton("Continue")
         self.continue_button.setObjectName("continueButton")
-        self.continue_button.setFixedSize(200, 50)
+        self.continue_button.setFixedSize(230, 60)
         welcome_layout.addWidget(self.continue_button, 0, Qt.AlignHCenter)
         welcome_layout.addStretch(1)
 
@@ -102,20 +88,20 @@ class CameraWindow(QMainWindow):
         self.screen_stack.addWidget(self.container)
         self.screen_stack.setCurrentWidget(self.welcome_screen)
 
-        self.prayer_stretch_button = QPushButton("Thumb Flex")
+        self.thumb_flex_button = QPushButton("Thumb Flex")
         self.finger_fan_button = QPushButton("Finger Fan Stretch")
-        self.prayer_video_button = QPushButton("Example Video")
+        self.thumb_flex_video_button = QPushButton("Example Video")
         self.finger_fan_video_button = QPushButton("Example Video")
         for button in (
-            self.prayer_stretch_button,
+            self.thumb_flex_button,
             self.finger_fan_button,
-            self.prayer_video_button,
+            self.thumb_flex_video_button,
             self.finger_fan_video_button,
         ):
             button.setFixedSize(*self.ACTION_BUTTON_SIZE)
         self.help_button = QPushButton("?")
         self.help_button.setObjectName("helpButton")
-        self.help_button.setFixedSize(36, 36)
+        self.help_button.setFixedSize(46, 46)
         self.help_button.setAccessibleName("Help")
         self.help_button.setToolTip("How to use the app")
 
@@ -123,8 +109,8 @@ class CameraWindow(QMainWindow):
         self.zoom_slider.setRange(100, 800)
         self.zoom_slider.setSingleStep(25)
         self.zoom_slider.setValue(int(self.zoom_factor * 100))
-        self.zoom_slider.setFixedWidth(220)
-        self.zoom_slider.setFixedHeight(36)
+        self.zoom_slider.setFixedWidth(260)
+        self.zoom_slider.setFixedHeight(44)
         self.zoom_slider.valueChanged.connect(self.set_zoom)
 
         self.finger_fan_threshold_controls = QWidget()
@@ -143,8 +129,8 @@ class CameraWindow(QMainWindow):
         self.finger_fan_threshold_slider.setValue(
             int(FingerFanStretch.DEFAULT_SPREAD_RATIO * 100)
         )
-        self.finger_fan_threshold_slider.setFixedWidth(180)
-        self.finger_fan_threshold_slider.setFixedHeight(36)
+        self.finger_fan_threshold_slider.setFixedWidth(220)
+        self.finger_fan_threshold_slider.setFixedHeight(44)
         self.finger_fan_threshold_slider.setToolTip(
             "Lower values require less finger spread; higher values require more."
         )
@@ -185,16 +171,18 @@ class CameraWindow(QMainWindow):
         stretch_rows.setContentsMargins(0, 0, 0, 0)
         stretch_rows.setSpacing(4)
 
-        prayer_row = QHBoxLayout()
-        prayer_row.setContentsMargins(0, 0, 0, 0)
-        prayer_row.setSpacing(8)
-        prayer_row.addWidget(self.prayer_stretch_button)
-        prayer_row.addWidget(self.prayer_video_button)
-        self.prayer_counts_label = QLabel()
-        self.prayer_counts_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        prayer_row.addStretch(1)
-        prayer_row.addWidget(self.prayer_counts_label)
-        stretch_rows.addLayout(prayer_row)
+        thumb_flex_row = QHBoxLayout()
+        thumb_flex_row.setContentsMargins(0, 0, 0, 0)
+        thumb_flex_row.setSpacing(8)
+        thumb_flex_row.addWidget(self.thumb_flex_button)
+        thumb_flex_row.addWidget(self.thumb_flex_video_button)
+        self.thumb_flex_counts_label = QLabel()
+        self.thumb_flex_counts_label.setObjectName("scoreLabel")
+        self.thumb_flex_counts_label.setAlignment(
+            Qt.AlignCenter | Qt.AlignVCenter
+        )
+        thumb_flex_row.addWidget(self.thumb_flex_counts_label, 1)
+        stretch_rows.addLayout(thumb_flex_row)
 
         finger_fan_row = QHBoxLayout()
         finger_fan_row.setContentsMargins(0, 0, 0, 0)
@@ -202,9 +190,11 @@ class CameraWindow(QMainWindow):
         finger_fan_row.addWidget(self.finger_fan_button)
         finger_fan_row.addWidget(self.finger_fan_video_button)
         self.finger_fan_counts_label = QLabel()
-        self.finger_fan_counts_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        finger_fan_row.addStretch(1)
-        finger_fan_row.addWidget(self.finger_fan_counts_label)
+        self.finger_fan_counts_label.setObjectName("scoreLabel")
+        self.finger_fan_counts_label.setAlignment(
+            Qt.AlignCenter | Qt.AlignVCenter
+        )
+        finger_fan_row.addWidget(self.finger_fan_counts_label, 1)
         stretch_rows.addLayout(finger_fan_row)
         self._update_stretch_count_labels()
 
@@ -227,9 +217,9 @@ class CameraWindow(QMainWindow):
         controls_layout.addWidget(right_controls)
         self.layout.addWidget(controls)
 
-        self.prayer_stretch_button.clicked.connect(self.toggle_prayer_stretch)
+        self.thumb_flex_button.clicked.connect(self.toggle_thumb_flex)
         self.finger_fan_button.clicked.connect(self.toggle_finger_fan)
-        self.prayer_video_button.clicked.connect(self.play_prayer_video)
+        self.thumb_flex_video_button.clicked.connect(self.play_thumb_flex_video)
         self.finger_fan_video_button.clicked.connect(self.play_finger_fan_video)
         self.help_button.clicked.connect(self.show_help)
         self.audio_output = QAudioOutput(self)
@@ -265,7 +255,28 @@ class CameraWindow(QMainWindow):
         QMessageBox.warning(self, "Video playback error", error_string)
 
     def show_help(self):
-        QMessageBox.information(self, "How to use the app", self.HELP_TEXT)
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("How to use the app")
+        dialog.setIcon(QMessageBox.Information)
+        dialog.setText(self.HELP_TEXT)
+        reset_button = dialog.addButton(
+            "Reset Scores",
+            QMessageBox.DestructiveRole,
+        )
+        dialog.addButton(QMessageBox.Close)
+        dialog.exec()
+        if dialog.clickedButton() is reset_button:
+            self.reset_stretch_counts()
+
+    def reset_stretch_counts(self):
+        self.stretch_counts = {
+            "circle_1": 0,
+            "circle_2": 0,
+            "finger_fan": 0,
+        }
+        self.thumb_flex_stretch.set_circle_completion_counts(0, 0)
+        self._update_stretch_count_labels()
+        self._save_stretch_counts()
 
     def _load_stretch_counts(self):
         counts = {"circle_1": 0, "circle_2": 0, "finger_fan": 0}
@@ -278,14 +289,17 @@ class CameraWindow(QMainWindow):
             )
             if not isinstance(data, dict):
                 raise ValueError("The JSON root must be an object.")
-            legacy_prayer_count = data.get("prayer", 0)
-            if type(legacy_prayer_count) is not int or legacy_prayer_count < 0:
+            legacy_thumb_flex_count = data.get("prayer", 0)
+            if (
+                type(legacy_thumb_flex_count) is not int
+                or legacy_thumb_flex_count < 0
+            ):
                 raise ValueError(
-                    "The 'prayer' count must be a non-negative integer."
+                    "The legacy Thumb Flex count must be a non-negative integer."
                 )
             for name in counts:
                 default = (
-                    legacy_prayer_count
+                    legacy_thumb_flex_count
                     if name in ("circle_1", "circle_2")
                     else 0
                 )
@@ -321,43 +335,48 @@ class CameraWindow(QMainWindow):
             )
 
     def _update_stretch_count_labels(self):
-        self.prayer_counts_label.setText(
-            f"Circle 1: {self.stretch_counts['circle_1']} | "
-            f"Circle 2: {self.stretch_counts['circle_2']}"
+        self.thumb_flex_counts_label.setText(
+            f"Outer: {self.stretch_counts['circle_1']}  |  "
+            f"Inner: {self.stretch_counts['circle_2']}"
         )
         self.finger_fan_counts_label.setText(
-            f"Finger Fan: {self.stretch_counts['finger_fan']}"
+            f"Completed: {self.stretch_counts['finger_fan']}"
         )
 
     def _record_stretch_completion(self, stretch_name):
         self.stretch_counts[stretch_name] += 1
+        if stretch_name in ("circle_1", "circle_2"):
+            self.thumb_flex_stretch.set_circle_completion_counts(
+                self.stretch_counts["circle_1"],
+                self.stretch_counts["circle_2"],
+            )
         self._update_stretch_count_labels()
         self._save_stretch_counts()
 
     def set_video_button_text(self, text):
-        self.prayer_video_button.setText(text)
+        self.thumb_flex_video_button.setText(text)
         self.finger_fan_video_button.setText(text)
 
-    def play_prayer_video(self):
+    def play_thumb_flex_video(self):
         self.play_video("stretch-example.mp4")
 
     def play_finger_fan_video(self):
         self.play_video("stretch-example-1.mp4")
 
     def _reset_stretches(self):
-        self.prayer_stretch.reset()
+        self.thumb_flex_stretch.reset()
         self.finger_fan_stretch.reset()
-        self.prayer_stretch_button.setText("Prayer Stretch")
+        self.thumb_flex_button.setText("Thumb Flex")
         self.finger_fan_button.setText("Finger Fan Stretch")
         self.finger_fan_threshold_controls.hide()
 
-    def toggle_prayer_stretch(self):
-        if self.prayer_stretch.active:
-            button_text = self.prayer_stretch.cancel()
+    def toggle_thumb_flex(self):
+        if self.thumb_flex_stretch.active:
+            button_text = self.thumb_flex_stretch.cancel()
         else:
             self._reset_stretches()
-            button_text = self.prayer_stretch.start()
-        self.prayer_stretch_button.setText(button_text)
+            button_text = self.thumb_flex_stretch.start()
+        self.thumb_flex_button.setText(button_text)
         self.preview_status.clear()
 
     def toggle_finger_fan(self):
@@ -377,7 +396,7 @@ class CameraWindow(QMainWindow):
             self.video_stack.setCurrentWidget(self.label)
             self.video_mode = False
             self.set_video_button_text("Play Video")
-            self.prayer_stretch_button.setEnabled(True)
+            self.thumb_flex_button.setEnabled(True)
             self.finger_fan_button.setEnabled(True)
             self.zoom_slider.setEnabled(True)
             self.preview_status.clear()
@@ -398,7 +417,7 @@ class CameraWindow(QMainWindow):
             return
 
         self._reset_stretches()
-        self.prayer_stretch_button.setEnabled(False)
+        self.thumb_flex_button.setEnabled(False)
         self.finger_fan_button.setEnabled(False)
         self.zoom_slider.setEnabled(False)
         self.video_player.setSource(QUrl.fromLocalFile(str(video_path)))
@@ -465,7 +484,7 @@ class CameraWindow(QMainWindow):
 
     def draw_activity_tint(self, frame_rgb):
         if not (
-            self.prayer_stretch.active
+            self.thumb_flex_stretch.active
             or self.finger_fan_stretch.active
         ):
             return
@@ -536,14 +555,14 @@ class CameraWindow(QMainWindow):
 
         self.draw_activity_tint(frame_rgb)
         self.draw_hand_landmarks(frame_rgb, hands)
-        if self.prayer_stretch.active:
-            previous_stage = self.prayer_stretch.thumb_stage
-            was_active = self.prayer_stretch.active
-            button_text = self.prayer_stretch.process_frame(frame_rgb, hand)
-            self.prayer_stretch_button.setText(button_text)
-            if previous_stage == 0 and self.prayer_stretch.thumb_stage == 1:
+        if self.thumb_flex_stretch.active:
+            previous_stage = self.thumb_flex_stretch.thumb_stage
+            was_active = self.thumb_flex_stretch.active
+            button_text = self.thumb_flex_stretch.process_frame(frame_rgb, hand)
+            self.thumb_flex_button.setText(button_text)
+            if previous_stage == 0 and self.thumb_flex_stretch.thumb_stage == 1:
                 self._record_stretch_completion("circle_1")
-            if was_active and not self.prayer_stretch.active:
+            if was_active and not self.thumb_flex_stretch.active:
                 self._record_stretch_completion("circle_2")
         elif self.finger_fan_stretch.active:
             was_active = self.finger_fan_stretch.active
@@ -564,12 +583,7 @@ class CameraWindow(QMainWindow):
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    stylesheet_path = (
-        Path(__file__).resolve().parent
-        / "resources"
-        / "styles"
-        / "app.qss"
-    )
+    stylesheet_path = ( Path(__file__).resolve().parent / "resources" / "styles" / "app.qss")
     app.setStyleSheet(stylesheet_path.read_text(encoding="utf-8"))
     window = CameraWindow()
     window.showMaximized()

@@ -1,65 +1,95 @@
 QWidget#centralWidget,
+QWidget#introScreen {
+    background-color: #f7f4ec;
+    color: #36362c;
+}
+
+QMessageBox {
+    background-color: #f7f4ec;
+    color: #36362c;
+}
+
+QMessageBox QLabel {
+    color: #36362c;
+}
+
+QLabel {
+    color: #36362c;
+}
+
 QWidget#videoLayer,
 QLabel#cameraView,
-QWidget#introScreen,
 QVideoWidget {
     background-color: #000000;
     color: #ffffff;
 }
 
 QLabel#introTitle {
+    color: #36362c;
     font-size: 30px;
     font-weight: bold;
 }
 
 QLabel#introDescription {
-    color: #dddddd;
+    color: #504f43;
     font-size: 18px;
 }
 
 QLabel#introNote {
-    color: #aaaaaa;
+    color: #716f60;
     font-size: 13px;
 }
 
+QLabel#scoreLabel {
+    color: #596447;
+    font-size: 15px;
+    font-weight: bold;
+}
+
 QPushButton {
-    background-color: #202020;
-    border: 1px solid #666666;
+    background-color: #65704f;
+    border: 1px solid #505a3e;
     border-radius: 0;
-    color: #ffffff;
-    font-size: 16px;
-    padding: 8px 12px;
+    color: #fffdf7;
+    font-size: 17px;
+    padding: 10px 14px;
 }
 
 QPushButton#continueButton {
-    background-color: #286b61;
+    background-color: #65704f;
     border: 0;
     border-radius: 6px;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: bold;
 }
 
 QPushButton#continueButton:hover {
-    background-color: #348879;
+    background-color: #74805c;
+}
+
+QPushButton#continueButton:pressed {
+    background-color: #535d40;
 }
 
 QPushButton#helpButton {
-    border-radius: 18px;
-    font-size: 17px;
+    border-radius: 23px;
+    font-size: 21px;
     font-weight: bold;
     padding: 0;
 }
 
 QPushButton:hover {
-    background-color: #353535;
+    background-color: #74805c;
 }
 
 QPushButton:pressed {
-    background-color: #111111;
+    background-color: #535d40;
 }
 
 QPushButton:disabled {
-    color: #777777;
+    background-color: #e5e2d9;
+    border-color: #d3d0c4;
+    color: #858376;
 }
 
 QPushButton:focus,
@@ -68,14 +98,14 @@ QSlider:focus {
 }
 
 QSlider::groove:horizontal {
-    background-color: #555555;
+    background-color: #d8d5c9;
     height: 8px;
 }
 
 QSlider::handle:horizontal {
-    background-color: #ffffff;
-    border: 1px solid #aaaaaa;
-    width: 20px;
-    height: 24px;
-    margin: -8px 0;
+    background-color: #65704f;
+    border: 1px solid #505a3e;
+    width: 22px;
+    height: 26px;
+    margin: -9px 0;
 }

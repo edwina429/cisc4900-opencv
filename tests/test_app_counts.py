@@ -97,19 +97,19 @@ class CameraWindowCountTests(unittest.TestCase):
     def test_circle_milestones_update_and_persist_count_once(self):
         self.window.continue_button.click()
         self.window.timer.stop()
-        self.window.prayer_stretch.active = True
+        self.window.thumb_flex_stretch.active = True
         process_count = 0
 
         def progress_stretch(_frame, _hand):
             nonlocal process_count
             process_count += 1
             if process_count == 1:
-                self.window.prayer_stretch.thumb_stage = 1
+                self.window.thumb_flex_stretch.thumb_stage = 1
                 return "Cancel positioning"
-            self.window.prayer_stretch.active = False
+            self.window.thumb_flex_stretch.active = False
             return "Start again"
 
-        self.window.prayer_stretch.process_frame = progress_stretch
+        self.window.thumb_flex_stretch.process_frame = progress_stretch
         self.window.update_frame()
         self.assertEqual(self.window.stretch_counts["circle_1"], 1)
         self.assertEqual(self.window.stretch_counts["circle_2"], 0)
@@ -121,16 +121,23 @@ class CameraWindowCountTests(unittest.TestCase):
         self.assertEqual(self.window.stretch_counts["circle_2"], 1)
         self.assertEqual(self.window.stretch_counts["finger_fan"], 0)
         self.assertEqual(
+            self.window.thumb_flex_stretch.circle_completion_counts,
+            (1, 1),
+        )
+        self.assertEqual(
             json.loads(
                 self.window.stretch_counts_path.read_text(encoding="utf-8")
             ),
             {"circle_1": 1, "circle_2": 1, "finger_fan": 0},
         )
-        self.assertIn("Circle 1: 1", self.window.prayer_counts_label.text())
-        self.assertIn("Circle 2: 1", self.window.prayer_counts_label.text())
-        self.assertEqual(self.window.finger_fan_counts_label.text(), "Finger Fan: 0")
+        self.assertIn("Outer: 1", self.window.thumb_flex_counts_label.text())
+        self.assertIn("Inner: 1", self.window.thumb_flex_counts_label.text())
+        self.assertEqual(
+            self.window.finger_fan_counts_label.text(),
+            "Completed: 0",
+        )
 
-    def test_legacy_prayer_count_seeds_both_circle_counts(self):
+    def test_legacy_thumb_flex_count_seeds_both_circle_counts(self):
         self.window.stretch_counts_path.write_text(
             json.dumps({"prayer": 7, "finger_fan": 8}),
             encoding="utf-8",
@@ -141,4 +148,30 @@ class CameraWindowCountTests(unittest.TestCase):
         self.assertEqual(
             counts,
             {"circle_1": 7, "circle_2": 7, "finger_fan": 8},
+        )
+
+    def test_reset_scores_clears_and_saves_without_confirmation(self):
+        self.window.stretch_counts = {
+            "circle_1": 3,
+            "circle_2": 2,
+            "finger_fan": 4,
+        }
+        self.window.thumb_flex_stretch.set_circle_completion_counts(3, 2)
+        self.window._update_stretch_count_labels()
+
+        self.window.reset_stretch_counts()
+
+        self.assertEqual(
+            self.window.stretch_counts,
+            {"circle_1": 0, "circle_2": 0, "finger_fan": 0},
+        )
+        self.assertEqual(
+            self.window.thumb_flex_stretch.circle_completion_counts,
+            (0, 0),
+        )
+        self.assertEqual(
+            json.loads(
+                self.window.stretch_counts_path.read_text(encoding="utf-8")
+            ),
+            {"circle_1": 0, "circle_2": 0, "finger_fan": 0},
         )
