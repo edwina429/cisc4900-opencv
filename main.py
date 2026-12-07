@@ -17,7 +17,7 @@ class CameraWindow(QMainWindow):
     ACTION_BUTTON_SIZE = (250, 60)
     HELP_TEXT = "This is an app to practice hand stretches for pain relief. To use the app, " \
     "pick a stretch you'd like to practice and try to complete the stretch to increment your total number of completed stretches. " \
-    "If you'd like to see how the stretch is done, play the exmaple video provided." \
+    "If you'd like to see how the stretch is done, play the example video provided." \
 
     def __init__(self):
         super().__init__()
@@ -35,10 +35,7 @@ class CameraWindow(QMainWindow):
         self.finger_fan_stretch = FingerFanStretch()
         self.stretch_counts_path = ( Path(__file__).resolve().parent / "data" / "stretch_counts.json")
         self.stretch_counts = self._load_stretch_counts()
-        self.thumb_flex_stretch.set_circle_completion_counts(
-            self.stretch_counts["circle_1"],
-            self.stretch_counts["circle_2"],
-        )
+        self.thumb_flex_stretch.set_circle_completion_counts( self.stretch_counts["circle_1"], self.stretch_counts["circle_2"])
         self.zoom_factor = 1.25
 
         self.setWindowTitle("")
@@ -269,11 +266,7 @@ class CameraWindow(QMainWindow):
             self.reset_stretch_counts()
 
     def reset_stretch_counts(self):
-        self.stretch_counts = {
-            "circle_1": 0,
-            "circle_2": 0,
-            "finger_fan": 0,
-        }
+        self.stretch_counts = { "circle_1": 0, "circle_2": 0, "finger_fan": 0, }
         self.thumb_flex_stretch.set_circle_completion_counts(0, 0)
         self._update_stretch_count_labels()
         self._save_stretch_counts()
@@ -310,12 +303,7 @@ class CameraWindow(QMainWindow):
                     )
                 counts[name] = value
         except (OSError, ValueError) as error:
-            QMessageBox.warning(
-                self,
-                "Could not load stretch counts",
-                f"Counts will start at zero. Check "
-                f"{self.stretch_counts_path}.\n\n{error}",
-            )
+            QMessageBox.warning( self, "Could not load stretch counts", f"Counts will start at zero. Check " f"{self.stretch_counts_path}.\n\n{error}",)
             return {"circle_1": 0, "circle_2": 0, "finger_fan": 0}
         return counts
 
@@ -327,12 +315,7 @@ class CameraWindow(QMainWindow):
                 encoding="utf-8",
             )
         except OSError as error:
-            QMessageBox.warning(
-                self,
-                "Could not save stretch counts",
-                f"Counts are updated for this session, but could not be "
-                f"saved to {self.stretch_counts_path}.\n\n{error}",
-            )
+            QMessageBox.warning( self, "Could not save stretch counts", f"Counts are updated for this session, but could not be " f"saved to {self.stretch_counts_path}.\n\n{error}")
 
     def _update_stretch_count_labels(self):
         self.thumb_flex_counts_label.setText(
@@ -402,18 +385,9 @@ class CameraWindow(QMainWindow):
             self.preview_status.clear()
             return
 
-        video_path = (
-            Path(__file__).resolve().parent
-            / "resources"
-            / "videos"
-            / video_filename
-        )
+        video_path = ( Path(__file__).resolve().parent / "resources" / "videos" / video_filename)
         if not video_path.is_file():
-            QMessageBox.warning(
-                self,
-                "Video not found",
-                f"Could not find the video file:\n{video_path}",
-            )
+            QMessageBox.warning( self, "Video not found", f"Could not find the video file:\n{video_path}",)
             return
 
         self._reset_stretches()
@@ -439,25 +413,11 @@ class CameraWindow(QMainWindow):
         panel = frame_rgb[top:height].copy()
         dark_panel = panel.copy()
         dark_panel[:] = (0, 0, 0)
-        panel[:] = cv2.addWeighted(
-            panel,
-            0.25,
-            dark_panel,
-            0.75,
-            0,
-        )
+        panel[:] = cv2.addWeighted( panel, 0.25, dark_panel, 0.75, 0,)
         frame_rgb[top:height] = panel
 
-        cv2.putText(
-            frame_rgb,
-            status,
-            (16, top + 22),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.52,
-            (40, 235, 190),
-            1,
-            cv2.LINE_AA,
-        )
+        cv2.putText( frame_rgb, status, (16, top + 22), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (40, 235, 190), 1, cv2.LINE_AA,)
+
 
     def crop_to_zoom(self, frame):
         if self.zoom_factor <= 1.0:
@@ -468,77 +428,35 @@ class CameraWindow(QMainWindow):
         crop_height = int(frame_height / self.zoom_factor)
         left = (frame_width - crop_width) // 2
         top = (frame_height - crop_height) // 2
-        return frame[
-            top:top + crop_height,
-            left:left + crop_width,
-        ].copy()
+        return frame[ top:top + crop_height, left:left + crop_width].copy()
 
     def detect_hands(self, frame_rgb):
         mp_image = mp.Image(mp.ImageFormat.SRGB, data=frame_rgb)
-        result = self.hand_landmarker.detect_for_video(
-            mp_image,
-            self.timestamp_ms,
-        )
+        result = self.hand_landmarker.detect_for_video( mp_image, self.timestamp_ms)
         self.timestamp_ms += 30
         return result.hand_landmarks
 
     def draw_activity_tint(self, frame_rgb):
-        if not (
-            self.thumb_flex_stretch.active
-            or self.finger_fan_stretch.active
-        ):
+        if not ( self.thumb_flex_stretch.active or self.finger_fan_stretch.active):
             return
 
         height, width = frame_rgb.shape[:2]
         red_overlay = frame_rgb.copy()
-        cv2.rectangle(
-            red_overlay,
-            (0, 0),
-            (width - 1, height - 1),
-            (255, 25, 35),
-            cv2.FILLED,
-        )
-        frame_rgb[:] = cv2.addWeighted(
-            red_overlay,
-            0.20,
-            frame_rgb,
-            0.80,
-            0,
-        )
+        cv2.rectangle( red_overlay, (0, 0), (width - 1, height - 1), (255, 25, 35), cv2.FILLED,)
+        frame_rgb[:] = cv2.addWeighted( red_overlay, 0.20, frame_rgb, 0.80, 0,)
 
     @staticmethod
     def draw_hand_landmarks(frame_rgb, hands):
         for hand in hands:
-            vision.drawing_utils.draw_landmarks(
-                image=frame_rgb,
-                landmark_list=hand,
-                connections=vision.HandLandmarksConnections.HAND_CONNECTIONS,
-                landmark_drawing_spec=(
-                    vision.drawing_styles.get_default_hand_landmarks_style()
-                ),
-                connection_drawing_spec=(
-                    vision.drawing_styles.get_default_hand_connections_style()
-                ),
-            )
+            vision.drawing_utils.draw_landmarks( image=frame_rgb, landmark_list=hand, connections=vision.HandLandmarksConnections.HAND_CONNECTIONS, landmark_drawing_spec=( vision.drawing_styles.get_default_hand_landmarks_style()),
+                connection_drawing_spec=( vision.drawing_styles.get_default_hand_connections_style()),)
 
     def show_frame(self, frame_rgb):
         self.draw_preview_messages(frame_rgb)
         height, width, channels = frame_rgb.shape
-        image = QImage(
-            frame_rgb.data,
-            width,
-            height,
-            channels * width,
-            QImage.Format_RGB888,
-        )
+        image = QImage( frame_rgb.data, width, height, channels * width, QImage.Format_RGB888,)
         pixmap = QPixmap.fromImage(image)
-        self.label.setPixmap(
-            pixmap.scaled(
-                self.label.size(),
-                Qt.KeepAspectRatio,
-                Qt.SmoothTransformation,
-            )
-        )
+        self.label.setPixmap( pixmap.scaled( self.label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation,))
 
     def update_frame(self):
         if self.cap is None or self.video_mode:
@@ -588,3 +506,4 @@ if __name__ == "__main__":
     window = CameraWindow()
     window.showMaximized()
     sys.exit(app.exec())
+
