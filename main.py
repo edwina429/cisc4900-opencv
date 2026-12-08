@@ -38,7 +38,7 @@ class CameraWindow(QMainWindow):
         self.thumb_flex_stretch.set_circle_completion_counts( self.stretch_counts["circle_1"], self.stretch_counts["circle_2"])
         self.zoom_factor = 1.25
 
-        self.setWindowTitle("")
+        self.setWindowTitle("Hand Stretch Guide")
         self.screen_stack = QStackedWidget()
         self.setCentralWidget(self.screen_stack)
 
@@ -73,6 +73,8 @@ class CameraWindow(QMainWindow):
         self.continue_button = QPushButton("Continue")
         self.continue_button.setObjectName("continueButton")
         self.continue_button.setFixedSize(230, 60)
+        self.continue_button.setFocusPolicy(Qt.TabFocus)
+        self.continue_button.setAccessibleName("Continue to Hand Stretch Guide")
         welcome_layout.addWidget(self.continue_button, 0, Qt.AlignHCenter)
         welcome_layout.addStretch(1)
 
@@ -96,9 +98,13 @@ class CameraWindow(QMainWindow):
             self.finger_fan_video_button,
         ):
             button.setFixedSize(*self.ACTION_BUTTON_SIZE)
+            button.setFocusPolicy(Qt.TabFocus)
+        self.thumb_flex_video_button.setAccessibleName("Play Thumb Flex example video")
+        self.finger_fan_video_button.setAccessibleName("Play Finger Fan example video")
         self.help_button = QPushButton("?")
         self.help_button.setObjectName("helpButton")
         self.help_button.setFixedSize(46, 46)
+        self.help_button.setFocusPolicy(Qt.TabFocus)
         self.help_button.setAccessibleName("Help")
         self.help_button.setToolTip("How to use the app")
 
@@ -108,6 +114,9 @@ class CameraWindow(QMainWindow):
         self.zoom_slider.setValue(int(self.zoom_factor * 100))
         self.zoom_slider.setFixedWidth(260)
         self.zoom_slider.setFixedHeight(44)
+        self.zoom_slider.setFocusPolicy(Qt.TabFocus)
+        self.zoom_slider.setAccessibleName("Camera zoom")
+        self.zoom_slider.setAccessibleDescription("Adjust the camera preview zoom level")
         self.zoom_slider.valueChanged.connect(self.set_zoom)
 
         self.finger_fan_threshold_controls = QWidget()
@@ -128,6 +137,11 @@ class CameraWindow(QMainWindow):
         )
         self.finger_fan_threshold_slider.setFixedWidth(220)
         self.finger_fan_threshold_slider.setFixedHeight(44)
+        self.finger_fan_threshold_slider.setFocusPolicy(Qt.TabFocus)
+        self.finger_fan_threshold_slider.setAccessibleName("Finger Fan spread threshold")
+        self.finger_fan_threshold_slider.setAccessibleDescription(
+            "Adjust how far the index finger and pinky must spread"
+        )
         self.finger_fan_threshold_slider.setToolTip(
             "Lower values require less finger spread; higher values require more."
         )
@@ -214,6 +228,23 @@ class CameraWindow(QMainWindow):
         controls_layout.addWidget(right_controls)
         self.layout.addWidget(controls)
 
+        self.setTabOrder(self.continue_button, self.thumb_flex_button)
+        self.setTabOrder(self.thumb_flex_button, self.thumb_flex_video_button)
+        self.setTabOrder(
+            self.thumb_flex_video_button,
+            self.finger_fan_button,
+        )
+        self.setTabOrder(self.finger_fan_button, self.finger_fan_video_button)
+        self.setTabOrder(
+            self.finger_fan_video_button,
+            self.finger_fan_threshold_slider,
+        )
+        self.setTabOrder(
+            self.finger_fan_threshold_slider,
+            self.zoom_slider,
+        )
+        self.setTabOrder(self.zoom_slider, self.help_button)
+
         self.thumb_flex_button.clicked.connect(self.toggle_thumb_flex)
         self.finger_fan_button.clicked.connect(self.toggle_finger_fan)
         self.thumb_flex_video_button.clicked.connect(self.play_thumb_flex_video)
@@ -231,12 +262,49 @@ class CameraWindow(QMainWindow):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_frame)
         self.continue_button.clicked.connect(self.continue_to_app)
+        self.continue_button.setFocus()
 
     def continue_to_app(self):
         if self.cap is None:
             self.cap = cv2.VideoCapture(0)
         self.screen_stack.setCurrentWidget(self.container)
+        self.thumb_flex_button.setFocus()
         self.timer.start(30)
+
+    def focusNextPrevChild(self, next):
+        if self.screen_stack.currentWidget() is self.welcome_screen:
+            controls = [self.continue_button]
+        else:
+            controls = [
+                self.thumb_flex_button,
+                self.thumb_flex_video_button,
+                self.finger_fan_button,
+                self.finger_fan_video_button,
+            ]
+            if self.finger_fan_threshold_controls.isVisible():
+                controls.append(self.finger_fan_threshold_slider)
+            controls.extend((self.zoom_slider, self.help_button))
+
+        visible_controls = [
+            control
+            for control in controls
+            if not control.isHidden()
+            and control.isEnabled()
+            and control.focusPolicy() != Qt.NoFocus
+        ]
+        if not visible_controls:
+            return True
+
+        focused = self.focusWidget()
+        if focused not in visible_controls:
+            target = visible_controls[0] if next else visible_controls[-1]
+        else:
+            index = visible_controls.index(focused)
+            target_index = (index + (1 if next else -1)) % len(visible_controls)
+            target = visible_controls[target_index]
+
+        target.setFocus(Qt.TabFocusReason)
+        return True
 
     def set_zoom(self, value):
         self.zoom_factor = value / 100

@@ -2,7 +2,6 @@ import math
 
 import cv2
 
-
 class ThumbFlexStretch:
     THUMB_STAGE_RADIUS_RATIOS = (0.38, 0.25)
     PALM_CENTER_PINKY_BIAS = 0.10

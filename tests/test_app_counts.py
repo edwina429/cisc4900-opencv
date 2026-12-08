@@ -9,6 +9,8 @@ import numpy as np
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from main import CameraWindow
@@ -79,6 +81,48 @@ class CameraWindowCountTests(unittest.TestCase):
         self.assertIsNotNone(self.window.cap)
         self.assertTrue(self.window.timer.isActive())
         self.window.timer.stop()
+
+    def test_controls_accept_tab_focus(self):
+        controls = (
+            self.window.continue_button,
+            self.window.thumb_flex_button,
+            self.window.thumb_flex_video_button,
+            self.window.finger_fan_button,
+            self.window.finger_fan_video_button,
+            self.window.zoom_slider,
+            self.window.help_button,
+        )
+        for control in controls:
+            self.assertEqual(control.focusPolicy(), Qt.TabFocus)
+
+        self.assertEqual(
+            self.window.finger_fan_threshold_slider.focusPolicy(),
+            Qt.TabFocus,
+        )
+        self.assertEqual(self.window.windowTitle(), "Hand Stretch Guide")
+
+    def test_tab_cycles_between_visible_controls(self):
+        self.window.show()
+        self.window.continue_button.setFocus()
+        self.application.processEvents()
+
+        QTest.keyClick(self.window.continue_button, Qt.Key_Tab)
+        self.application.processEvents()
+
+        self.assertIs(
+            QApplication.focusWidget(),
+            self.window.continue_button,
+        )
+
+        self.window.continue_to_app()
+        self.application.processEvents()
+        QTest.keyClick(self.window.thumb_flex_button, Qt.Key_Tab)
+        self.application.processEvents()
+
+        self.assertIs(
+            QApplication.focusWidget(),
+            self.window.thumb_flex_video_button,
+        )
 
     def test_finger_fan_video_button_uses_its_example_video(self):
         self.window.video_player = Mock()

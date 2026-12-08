@@ -92,9 +92,23 @@ QPushButton:disabled {
     color: #858376;
 }
 
-QPushButton:focus,
+QPushButton:focus {
+    border: 3px solid #1769aa;
+}
+
+QPushButton#continueButton:focus,
+QPushButton#helpButton:focus {
+    border: 3px solid #1769aa;
+}
+
 QSlider:focus {
-    outline: none;
+    border: 2px solid #1769aa;
+    border-radius: 4px;
+}
+
+QSlider:focus::handle:horizontal {
+    background-color: #1769aa;
+    border: 2px solid #ffffff;
 }
 
 QSlider::groove:horizontal {
