@@ -6,6 +6,13 @@ class FingerFanStretch:
     MIN_SPREAD_RATIO = 1.0
     MAX_SPREAD_RATIO = 2.0
     DEFAULT_SPREAD_RATIO = 1.25
+    INDEX_FINGER_MCP_LANDMARK = 5
+    PINKY_MCP_LANDMARK = 17
+    INDEX_FINGER_TIP_LANDMARK = 8
+    PINKY_TIP_LANDMARK = 20
+    FANNED_COLOR_RGB = (40, 235, 190)
+    NOT_FANNED_COLOR_RGB = (255, 190, 40)
+    SPREAD_LINE_THICKNESS = 2
 
     def __init__(self):
         self.active = False
@@ -27,6 +34,7 @@ class FingerFanStretch:
 
 
     def is_fingers_fanned(self, hand):
+
         def distance(first, second):
             return math.sqrt(
                 (first.x - second.x) ** 2
@@ -34,12 +42,21 @@ class FingerFanStretch:
                 + (first.z - second.z) ** 2
             )
 
-        knuckle_span = distance(hand[5], hand[17])
-        fingertip_span = distance(hand[8], hand[20])
+        knuckle_span = distance(
+            hand[self.INDEX_FINGER_MCP_LANDMARK],
+            hand[self.PINKY_MCP_LANDMARK],
+        )
+
+        fingertip_span = distance(
+            hand[self.INDEX_FINGER_TIP_LANDMARK],
+            hand[self.PINKY_TIP_LANDMARK],
+        )
 
         if knuckle_span == 0:
             return False
+
         spread_ratio = fingertip_span / knuckle_span
+
         return spread_ratio >= self.minimum_spread_ratio
 
     def process_frame(self, frame_rgb, hand_landmarks):
@@ -55,15 +72,19 @@ class FingerFanStretch:
             self.hold_frames = 0
 
         index_tip = (
-            int(hand_landmarks[8].x * width),
-            int(hand_landmarks[8].y * height),
+            int(hand_landmarks[self.INDEX_FINGER_TIP_LANDMARK].x * width),
+            int(hand_landmarks[self.INDEX_FINGER_TIP_LANDMARK].y * height),
         )
+
         pinky_tip = (
-            int(hand_landmarks[20].x * width),
-            int(hand_landmarks[20].y * height),
+            int(hand_landmarks[self.PINKY_TIP_LANDMARK].x * width),
+            int(hand_landmarks[self.PINKY_TIP_LANDMARK].y * height),
         )
-        spread_color = (40, 235, 190) if fingers_fanned else (255, 190, 40)
-        cv2.line(frame_rgb, index_tip, pinky_tip, spread_color, 2)
+
+
+        spread_color = ( self.FANNED_COLOR_RGB if fingers_fanned else self.NOT_FANNED_COLOR_RGB)
+
+        cv2.line( frame_rgb, index_tip, pinky_tip, spread_color, self.SPREAD_LINE_THICKNESS,)
 
         if self.hold_frames >= self.HOLD_FRAMES:
             self.active = False
