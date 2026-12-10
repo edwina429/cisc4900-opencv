@@ -15,6 +15,13 @@ from stretches import FingerFanStretch, ThumbFlexStretch
 
 class CameraWindow(QMainWindow):
     ACTION_BUTTON_SIZE = (250, 60)
+    ZOOM_PERCENT_SCALE = 100
+    MIN_ZOOM_PERCENT = 100
+    MAX_ZOOM_PERCENT = 800
+    DEFAULT_ZOOM_PERCENT = 125
+    ZOOM_STEP_PERCENT = 25
+    ZOOM_SLIDER_SIZE = (260, 44)
+    MIN_ZOOM_FACTOR = MIN_ZOOM_PERCENT / ZOOM_PERCENT_SCALE
     HELP_TEXT = "This is an app to practice hand stretches for pain relief. To use the app, " \
     "pick a stretch you'd like to practice and try to complete the stretch to increment your total number of completed stretches. " \
     "If you'd like to see how the stretch is done, play the example video provided." \
@@ -36,7 +43,9 @@ class CameraWindow(QMainWindow):
         self.stretch_counts_path = ( Path(__file__).resolve().parent / "data" / "stretch_counts.json")
         self.stretch_counts = self._load_stretch_counts()
         self.thumb_flex_stretch.set_circle_completion_counts( self.stretch_counts["circle_1"], self.stretch_counts["circle_2"])
-        self.zoom_factor = 1.25
+        self.zoom_factor = (
+            self.DEFAULT_ZOOM_PERCENT / self.ZOOM_PERCENT_SCALE
+        )
 
         self.setWindowTitle("Hand Stretch Guide")
         self.screen_stack = QStackedWidget()
@@ -109,11 +118,10 @@ class CameraWindow(QMainWindow):
         self.help_button.setToolTip("How to use the app")
 
         self.zoom_slider = QSlider(Qt.Horizontal)
-        self.zoom_slider.setRange(100, 800)
-        self.zoom_slider.setSingleStep(25)
-        self.zoom_slider.setValue(int(self.zoom_factor * 100))
-        self.zoom_slider.setFixedWidth(260)
-        self.zoom_slider.setFixedHeight(44)
+        self.zoom_slider.setRange( self.MIN_ZOOM_PERCENT, self.MAX_ZOOM_PERCENT,)
+        self.zoom_slider.setSingleStep(self.ZOOM_STEP_PERCENT)
+        self.zoom_slider.setValue( int(self.zoom_factor * self.ZOOM_PERCENT_SCALE))
+        self.zoom_slider.setFixedSize(*self.ZOOM_SLIDER_SIZE)
         self.zoom_slider.setFocusPolicy(Qt.TabFocus)
         self.zoom_slider.setAccessibleName("Camera zoom")
         self.zoom_slider.setAccessibleDescription("Adjust the camera preview zoom level")
@@ -307,7 +315,7 @@ class CameraWindow(QMainWindow):
         return True
 
     def set_zoom(self, value):
-        self.zoom_factor = value / 100
+        self.zoom_factor = value / self.ZOOM_PERCENT_SCALE
 
     def set_finger_fan_threshold(self, value):
         spread_ratio = value / 100
@@ -447,9 +455,6 @@ class CameraWindow(QMainWindow):
             self.video_stack.setCurrentWidget(self.label)
             self.video_mode = False
             self.set_video_button_text("Play Video")
-            self.thumb_flex_button.setEnabled(True)
-            self.finger_fan_button.setEnabled(True)
-            self.zoom_slider.setEnabled(True)
             self.preview_status.clear()
             return
 
@@ -459,9 +464,6 @@ class CameraWindow(QMainWindow):
             return
 
         self._reset_stretches()
-        self.thumb_flex_button.setEnabled(False)
-        self.finger_fan_button.setEnabled(False)
-        self.zoom_slider.setEnabled(False)
         self.video_player.setSource(QUrl.fromLocalFile(str(video_path)))
         self.video_stack.setCurrentWidget(self.video_widget)
         self.video_mode = True
@@ -488,7 +490,7 @@ class CameraWindow(QMainWindow):
 
 
     def crop_to_zoom(self, frame):
-        if self.zoom_factor <= 1.0:
+        if self.zoom_factor <= self.MIN_ZOOM_FACTOR:
             return frame
 
         frame_height, frame_width = frame.shape[:2]
