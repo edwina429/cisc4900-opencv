@@ -34,7 +34,10 @@ class CameraWindow(QMainWindow):
 
         resources = Path(__file__).resolve().parent / "resources"
         model_path = resources / "models" / "hand_landmarker.task"
-        options = vision.HandLandmarkerOptions( base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path)), running_mode=vision.RunningMode.VIDEO, num_hands=1,)
+        options = vision.HandLandmarkerOptions(
+             base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path)), 
+             running_mode=vision.RunningMode.VIDEO,
+             num_hands=1,)
 
         self.hand_landmarker = vision.HandLandmarker.create_from_options(options)
         self.timestamp_ms = 0
@@ -238,19 +241,10 @@ class CameraWindow(QMainWindow):
 
         self.setTabOrder(self.continue_button, self.thumb_flex_button)
         self.setTabOrder(self.thumb_flex_button, self.thumb_flex_video_button)
-        self.setTabOrder(
-            self.thumb_flex_video_button,
-            self.finger_fan_button,
-        )
+        self.setTabOrder( self.thumb_flex_video_button, self.finger_fan_button)
         self.setTabOrder(self.finger_fan_button, self.finger_fan_video_button)
-        self.setTabOrder(
-            self.finger_fan_video_button,
-            self.finger_fan_threshold_slider,
-        )
-        self.setTabOrder(
-            self.finger_fan_threshold_slider,
-            self.zoom_slider,
-        )
+        self.setTabOrder( self.finger_fan_video_button, self.finger_fan_threshold_slider)
+        self.setTabOrder( self.finger_fan_threshold_slider, self.zoom_slider)
         self.setTabOrder(self.zoom_slider, self.help_button)
 
         self.thumb_flex_button.clicked.connect(self.toggle_thumb_flex)
@@ -516,10 +510,16 @@ class CameraWindow(QMainWindow):
         frame_rgb[:] = cv2.addWeighted( red_overlay, 0.20, frame_rgb, 0.80, 0,)
 
     @staticmethod
+
     def draw_hand_landmarks(frame_rgb, hands):
         for hand in hands:
-            vision.drawing_utils.draw_landmarks( image=frame_rgb, landmark_list=hand, connections=vision.HandLandmarksConnections.HAND_CONNECTIONS, landmark_drawing_spec=( vision.drawing_styles.get_default_hand_landmarks_style()),
-                connection_drawing_spec=( vision.drawing_styles.get_default_hand_connections_style()),)
+            vision.drawing_utils.draw_landmarks( 
+            image=frame_rgb, 
+            landmark_list=hand,
+            connections=vision.HandLandmarksConnections.HAND_CONNECTIONS,
+            landmark_drawing_spec=( vision.drawing_styles.get_default_hand_landmarks_style()),
+            connection_drawing_spec=( vision.drawing_styles.get_default_hand_connections_style())
+        )
 
     def show_frame(self, frame_rgb):
         self.draw_preview_messages(frame_rgb)
@@ -543,6 +543,7 @@ class CameraWindow(QMainWindow):
 
         self.draw_activity_tint(frame_rgb)
         self.draw_hand_landmarks(frame_rgb, hands)
+
         if self.thumb_flex_stretch.active:
             previous_stage = self.thumb_flex_stretch.thumb_stage
             was_active = self.thumb_flex_stretch.active
