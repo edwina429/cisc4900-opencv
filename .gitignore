@@ -9,6 +9,13 @@ venv/
 .mypy_cache/
 .ruff_cache/
 
+# Python virtual environment created at the repository root
+/bin/
+/include/
+/lib/
+/share/
+/pyvenv.cfg
+
 # Local app data
 /data/stretch_counts.json
 
